@@ -1,0 +1,432 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Security Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCourseCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 32 && code.matches('^[A-Za-z0-9 \\-]+$');
+    }
+
+    function isValidMappingCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 48 && code.matches('^[A-Za-z0-9 \\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'kanjana.pa@bu.ac.th';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isEmailVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // ------------------------------------------------------------------
+    function isValidAdminAccount(data, targetUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'grantedByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'grantedByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == targetUid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role == 'admin' &&
+        isValidId(data.grantedByUid) &&
+        data.grantedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCurriculumMeta(data, targetId) {
+      return data.keys().hasAll([
+          'curriculumId', 'academicYear', 'programName', 'cohort', 'studyPlan', 'status',
+          'coursesCount', 'coursesVersion', 'coursesSourceFileName', 'coursesPublishedAt',
+          'degreePlanCount', 'degreePlanVersion', 'degreePlanSourceFileName', 'degreePlanPublishedAt',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'curriculumId', 'academicYear', 'programName', 'cohort', 'studyPlan', 'status',
+          'coursesCount', 'coursesVersion', 'coursesSourceFileName', 'coursesPublishedAt',
+          'degreePlanCount', 'degreePlanVersion', 'degreePlanSourceFileName', 'degreePlanPublishedAt',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.curriculumId) &&
+        data.curriculumId.size() <= 64 &&
+        data.curriculumId == targetId &&
+        data.academicYear is string && data.academicYear.size() == 4 && data.academicYear.matches('^25[0-9]{2}$') &&
+        data.programName is string && data.programName.size() >= 1 && data.programName.size() <= 200 &&
+        data.cohort == '1/2' &&
+        data.studyPlan == 'regular' &&
+        data.status == 'published' &&
+        data.coursesCount is int && data.coursesCount >= 0 && data.coursesCount <= 500 &&
+        data.coursesVersion is int && data.coursesVersion >= 0 && data.coursesVersion <= 10000 &&
+        data.coursesSourceFileName is string && data.coursesSourceFileName.size() <= 200 &&
+        data.coursesPublishedAt is string && data.coursesPublishedAt.size() <= 64 &&
+        data.degreePlanCount is int && data.degreePlanCount >= 0 && data.degreePlanCount <= 500 &&
+        data.degreePlanVersion is int && data.degreePlanVersion >= 0 && data.degreePlanVersion <= 10000 &&
+        data.degreePlanSourceFileName is string && data.degreePlanSourceFileName.size() <= 200 &&
+        data.degreePlanPublishedAt is string && data.degreePlanPublishedAt.size() <= 64 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCurriculumCourse(data, parentCurriculumId) {
+      return data.keys().hasAll([
+          'curriculumId', 'courseCode', 'courseTitle', 'credits', 'category',
+          'subcategory', 'isZeroCreditRequirement', 'prerequisiteText',
+          'sourcePage', 'active', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'curriculumId', 'courseCode', 'courseTitle', 'credits', 'category',
+          'subcategory', 'isZeroCreditRequirement', 'prerequisiteText',
+          'sourcePage', 'active', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.curriculumId) &&
+        data.curriculumId.size() <= 64 &&
+        data.curriculumId == parentCurriculumId &&
+        isValidCourseCode(data.courseCode) &&
+        data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 240 &&
+        data.credits is int && data.credits >= 0 && data.credits <= 30 &&
+        data.category in ['general_education', 'core', 'major_required', 'major_elective', 'free_elective'] &&
+        data.subcategory is string && data.subcategory.size() <= 120 &&
+        data.isZeroCreditRequirement is bool &&
+        data.prerequisiteText is string && data.prerequisiteText.size() <= 200 &&
+        data.sourcePage is int && data.sourcePage >= 0 && data.sourcePage <= 200 &&
+        data.active is bool &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDegreePlanMapping(data, parentCurriculumId) {
+      return data.keys().hasAll([
+          'curriculumId', 'courseCode', 'courseTitle', 'yearLevel', 'semester',
+          'cohort', 'studyPlan', 'sourcePage', 'mappingStatus',
+          'isPlanningSlot', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'curriculumId', 'courseCode', 'courseTitle', 'yearLevel', 'semester',
+          'cohort', 'studyPlan', 'sourcePage', 'mappingStatus',
+          'isPlanningSlot', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.curriculumId) &&
+        data.curriculumId.size() <= 64 &&
+        data.curriculumId == parentCurriculumId &&
+        isValidMappingCode(data.courseCode) &&
+        data.courseTitle is string && data.courseTitle.size() <= 240 &&
+        data.yearLevel is int && data.yearLevel >= 1 && data.yearLevel <= 4 &&
+        data.semester is int && (data.semester == 1 || data.semester == 2) &&
+        data.cohort == '1/2' &&
+        data.studyPlan == 'regular' &&
+        data.sourcePage is int && data.sourcePage >= 0 && data.sourcePage <= 200 &&
+        data.mappingStatus in ['verified', 'needs_review'] &&
+        data.isPlanningSlot is bool &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserRoot(data, targetUid) {
+      return data.keys().hasAll(['uid', 'curriculumId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'curriculumId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == targetUid &&
+        isValidId(data.curriculumId) &&
+        data.curriculumId.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateProfile(data, targetUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'lastSourceName', 'lastRecordCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'lastSourceName', 'lastRecordCount', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == targetUid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.lastSourceName is string && data.lastSourceName.size() <= 200 &&
+        data.lastRecordCount is int && data.lastRecordCount >= 0 && data.lastRecordCount <= 250 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentCourseAttempt(data, targetUid) {
+      return data.keys().hasAll([
+          'userId', 'curriculumId', 'courseCode', 'courseTitle', 'credits',
+          'grade', 'matchStatus', 'matchedCategory', 'isZeroCreditRequirement',
+          'sourceType', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'curriculumId', 'courseCode', 'courseTitle', 'credits',
+          'grade', 'matchStatus', 'matchedCategory', 'isZeroCreditRequirement',
+          'sourceType', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == targetUid &&
+        isValidId(data.curriculumId) &&
+        data.curriculumId.size() <= 64 &&
+        isValidCourseCode(data.courseCode) &&
+        data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 240 &&
+        data.credits is int && data.credits >= 0 && data.credits <= 30 &&
+        data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 4 &&
+        data.grade in ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F', 'S', 'U', 'W', 'I', '/'] &&
+        data.matchStatus in ['in_curriculum', 'outside_curriculum'] &&
+        data.matchedCategory in ['general_education', 'core', 'major_required', 'major_elective', 'free_elective', 'outside'] &&
+        data.isZeroCreditRequirement is bool &&
+        data.sourceType in ['interactive', 'excel', 'csv', 'pdf'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Match Rules
+    // ------------------------------------------------------------------
+
+    // 1. Authorized Admins Allowlist
+    match /admins/{uid} {
+      allow get: if isEmailVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isEmailVerified() && isAdmin() && existing().role == 'admin';
+      allow create: if isEmailVerified() &&
+        isValidId(uid) &&
+        isValidAdminAccount(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isEmailVerified() &&
+        isValidId(uid) &&
+        isValidAdminAccount(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'grantedByUid', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isEmailVerified() && isValidId(uid) && isAdmin();
+    }
+
+    // 2. Published Curriculum & Subcollections
+    match /curricula/{curriculumId} {
+      allow get: if isEmailVerified() && isValidId(curriculumId) && (existing().status == 'published' || isAdmin());
+      allow list: if isEmailVerified() && (existing().status == 'published' || isAdmin());
+      allow create: if isEmailVerified() &&
+        isValidId(curriculumId) &&
+        isValidCurriculumMeta(incoming(), curriculumId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isEmailVerified() &&
+        isValidId(curriculumId) &&
+        isValidCurriculumMeta(incoming(), curriculumId) &&
+        incoming().curriculumId == existing().curriculumId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'coursesCount', 'coursesVersion', 'coursesSourceFileName', 'coursesPublishedAt', 'updatedByUid', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'degreePlanCount', 'degreePlanVersion', 'degreePlanSourceFileName', 'degreePlanPublishedAt', 'updatedByUid', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'coursesCount', 'coursesVersion', 'coursesSourceFileName', 'coursesPublishedAt',
+            'degreePlanCount', 'degreePlanVersion', 'degreePlanSourceFileName', 'degreePlanPublishedAt',
+            'updatedByUid', 'updatedAt'
+          ])
+        );
+      allow delete: if isEmailVerified() && isValidId(curriculumId) && isAdmin();
+
+      match /courses/{courseId} {
+        allow get: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          isValidId(courseId) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/curricula/$(curriculumId)).data.status == 'published' &&
+              existing().curriculumId == curriculumId
+            )
+          );
+        allow list: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/curricula/$(curriculumId)).data.status == 'published' &&
+              existing().curriculumId == curriculumId
+            )
+          );
+        allow create: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          isValidId(courseId) &&
+          isValidCurriculumCourse(incoming(), curriculumId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          existsAfter(/databases/$(database)/documents/curricula/$(curriculumId));
+        allow update: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          isValidId(courseId) &&
+          isValidCurriculumCourse(incoming(), curriculumId) &&
+          incoming().curriculumId == existing().curriculumId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseCode', 'courseTitle', 'credits', 'category', 'subcategory',
+            'isZeroCreditRequirement', 'prerequisiteText', 'sourcePage', 'active',
+            'updatedByUid', 'updatedAt'
+          ]);
+        allow delete: if isEmailVerified() && isValidId(curriculumId) && isValidId(courseId) && isAdmin();
+      }
+
+      match /degreePlan/{mappingId} {
+        allow get: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          isValidId(mappingId) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/curricula/$(curriculumId)).data.status == 'published' &&
+              existing().curriculumId == curriculumId
+            )
+          );
+        allow list: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/curricula/$(curriculumId)).data.status == 'published' &&
+              existing().curriculumId == curriculumId
+            )
+          );
+        allow create: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          isValidId(mappingId) &&
+          isValidDegreePlanMapping(incoming(), curriculumId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          existsAfter(/databases/$(database)/documents/curricula/$(curriculumId));
+        allow update: if isEmailVerified() &&
+          isValidId(curriculumId) &&
+          isValidId(mappingId) &&
+          isValidDegreePlanMapping(incoming(), curriculumId) &&
+          incoming().curriculumId == existing().curriculumId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseCode', 'courseTitle', 'yearLevel', 'semester', 'cohort',
+            'studyPlan', 'sourcePage', 'mappingStatus', 'isPlanningSlot',
+            'updatedByUid', 'updatedAt'
+          ]);
+        allow delete: if isEmailVerified() && isValidId(curriculumId) && isValidId(mappingId) && isAdmin();
+      }
+    }
+
+    // 3. Per-User Isolated Root, Private PII Profile, and Course Attempts
+    match /users/{userId} {
+      allow get: if isEmailVerified() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserRoot(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserRoot(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['curriculumId', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(userId) && isOwner(userId);
+
+      match /private/{docId} {
+        allow get: if isEmailVerified() && isValidId(userId) && docId == 'profile' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isEmailVerified() &&
+          isValidId(userId) &&
+          docId == 'profile' &&
+          isOwner(userId) &&
+          isValidUserPrivateProfile(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isEmailVerified() &&
+          isValidId(userId) &&
+          docId == 'profile' &&
+          isOwner(userId) &&
+          isValidUserPrivateProfile(incoming(), userId) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'lastSourceName', 'lastRecordCount', 'updatedAt']);
+        allow delete: if isEmailVerified() && isValidId(userId) && docId == 'profile' && isOwner(userId);
+      }
+
+      match /courseAttempts/{attemptId} {
+        allow get: if isEmailVerified() && isValidId(userId) && isValidId(attemptId) && isOwner(userId) && existing().userId == userId;
+        allow list: if isEmailVerified() && isValidId(userId) && isOwner(userId) && existing().userId == userId;
+        allow create: if isEmailVerified() &&
+          isValidId(userId) &&
+          isValidId(attemptId) &&
+          isOwner(userId) &&
+          isValidStudentCourseAttempt(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isEmailVerified() &&
+          isValidId(userId) &&
+          isValidId(attemptId) &&
+          isOwner(userId) &&
+          isValidStudentCourseAttempt(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().curriculumId == existing().curriculumId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseCode', 'courseTitle', 'credits', 'grade', 'matchStatus',
+            'matchedCategory', 'isZeroCreditRequirement', 'sourceType', 'updatedAt'
+          ]);
+        allow delete: if isEmailVerified() && isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+      }
+    }
+  }
+}

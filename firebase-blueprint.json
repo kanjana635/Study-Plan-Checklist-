@@ -1,0 +1,508 @@
+{
+  "entities": {
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Authorized curriculum administrator record stored in admins collection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "grantedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "grantedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CurriculumBundleMeta": {
+      "title": "CurriculumBundleMeta",
+      "description": "Metadata and version header for the published V1 curriculum and Degree Plan.",
+      "type": "object",
+      "properties": {
+        "curriculumId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^25[0-9]{2}$"
+        },
+        "programName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "cohort": {
+          "type": "string",
+          "enum": ["1/2"]
+        },
+        "studyPlan": {
+          "type": "string",
+          "enum": ["regular"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"]
+        },
+        "coursesCount": {
+          "type": "integer"
+        },
+        "coursesVersion": {
+          "type": "integer"
+        },
+        "coursesSourceFileName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "coursesPublishedAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "degreePlanCount": {
+          "type": "integer"
+        },
+        "degreePlanVersion": {
+          "type": "integer"
+        },
+        "degreePlanSourceFileName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "degreePlanPublishedAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength: 64
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "curriculumId",
+        "academicYear",
+        "programName",
+        "cohort",
+        "studyPlan",
+        "status",
+        "coursesCount",
+        "coursesVersion",
+        "coursesSourceFileName",
+        "coursesPublishedAt",
+        "degreePlanCount",
+        "degreePlanVersion",
+        "degreePlanSourceFileName",
+        "degreePlanPublishedAt",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CurriculumCourseItem": {
+      "title": "CurriculumCourseItem",
+      "description": "Normalized curriculum course record under a published curriculum.",
+      "type": "object",
+      "properties": {
+        "curriculumId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9 \\-]+$"
+        },
+        "courseTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength: 240
+        },
+        "credits": {
+          "type": "integer"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "general_education",
+            "core",
+            "major_required",
+            "major_elective",
+            "free_elective"
+          ]
+        },
+        "subcategory": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "isZeroCreditRequirement": {
+          "type": "boolean"
+        },
+        "prerequisiteText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "sourcePage": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "curriculumId",
+        "courseCode",
+        "courseTitle",
+        "credits",
+        "category",
+        "subcategory",
+        "isZeroCreditRequirement",
+        "prerequisiteText",
+        "sourcePage",
+        "active",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DegreePlanMappingItem": {
+      "title": "DegreePlanMappingItem",
+      "description": "Cohort 1/2 regular-plan Degree Plan semester mapping item.",
+      "type": "object",
+      "properties": {
+        "curriculumId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[A-Za-z0-9 \\-]+$"
+        },
+        "courseTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "yearLevel": {
+          "type": "integer"
+        },
+        "semester": {
+          "type": "integer"
+        },
+        "cohort": {
+          "type": "string",
+          "enum": ["1/2"]
+        },
+        "studyPlan": {
+          "type": "string",
+          "enum": ["regular"]
+        },
+        "sourcePage": {
+          "type": "integer"
+        },
+        "mappingStatus": {
+          "type": "string",
+          "enum": ["verified", "needs_review"]
+        },
+        "isPlanningSlot": {
+          "type": "boolean"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "curriculumId",
+        "courseCode",
+        "courseTitle",
+        "yearLevel",
+        "semester",
+        "cohort",
+        "studyPlan",
+        "sourcePage",
+        "mappingStatus",
+        "isPlanningSlot",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserRoot": {
+      "title": "UserRoot",
+      "description": "Non-PII root account ownership marker for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "curriculumId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "curriculumId", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Isolated PII profile and latest check summary for the user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "lastSourceName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "lastRecordCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "lastSourceName",
+        "lastRecordCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentCourseAttempt": {
+      "title": "StudentCourseAttempt",
+      "description": "Normalized structured student course grade record owned by a single user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "curriculumId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9 \\-]+$"
+        },
+        "courseTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "credits": {
+          "type": "integer"
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4,
+          "enum": ["A", "B+", "B", "C+", "C", "D+", "D", "F", "S", "U", "W", "I", "/"]
+        },
+        "matchStatus": {
+          "type": "string",
+          "enum": ["in_curriculum", "outside_curriculum"]
+        },
+        "matchedCategory": {
+          "type": "string",
+          "enum": [
+            "general_education",
+            "core",
+            "major_required",
+            "major_elective",
+            "free_elective",
+            "outside"
+          ]
+        },
+        "isZeroCreditRequirement": {
+          "type": "boolean"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["interactive", "excel", "csv", "pdf"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "curriculumId",
+        "courseCode",
+        "courseTitle",
+        "credits",
+        "grade",
+        "matchStatus",
+        "matchedCategory",
+        "isZeroCreditRequirement",
+        "sourceType",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Authorized administrator accounts with RBAC privileges."
+    },
+    "/curricula/{curriculumId}": {
+      "schema": { "$ref": "#/entities/CurriculumBundleMeta" },
+      "description": "Published V1 curriculum metadata and version counters."
+    },
+    "/curricula/{curriculumId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CurriculumCourseItem" },
+      "description": "Normalized curriculum courses belonging to a published curriculum."
+    },
+    "/curricula/{curriculumId}/degreePlan/{mappingId}": {
+      "schema": { "$ref": "#/entities/DegreePlanMappingItem" },
+      "description": "Cohort 1/2 regular-plan Degree Plan semester mappings."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserRoot" },
+      "description": "Non-PII root account document for user ownership verification."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private PII profile for a signed-in user (docId is strictly 'profile')."
+    },
+    "/users/{userId}/courseAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/StudentCourseAttempt" },
+      "description": "Structured course attempt records saved optionally by a signed-in student."
+    }
+  }
+}

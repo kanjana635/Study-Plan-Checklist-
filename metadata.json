@@ -1,0 +1,6 @@
+{
+  "name": "Course Completion Checker",
+  "description": "ระบบตรวจสอบการเรียนครบหลักสูตร (ต้นแบบส่วนแสดงผล โมดูล 1) สำหรับหลักสูตรปีการศึกษา 2566 รุ่น 1/2 แผนปกติ",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
